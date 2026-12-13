@@ -1,0 +1,9 @@
+import { describe, expect, it } from "vitest";
+import { profileSchema, giftsSchema, validateGifts, validateVerdict, type Gift } from "./schema";
+const profile = profileSchema.parse({ name: "Alex", relationship: "friend", ageGroup: "young adult", interests: "gaming and music", budget: 2000, currency: "INR" });
+const gifts: Gift[] = Array.from({ length: 5 }, (_, i) => ({ id: `gift_0${i + 1}`, name: `Distinct gift ${i+1}`, category: "Hobby", estimatedPrice: 500 + i * 100, currency: "INR", description: "A thoughtful useful item", reason: "Fits gaming and music", interests: ["gaming"], advantages: ["Useful"], disadvantages: ["May need setup"] }));
+describe("server validation", () => {
+  it("rejects invalid budgets and missing interests", () => { expect(() => profileSchema.parse({ ...profile, budget: 0 })).toThrow(); expect(() => profileSchema.parse({ ...profile, interests: "" })).toThrow(); });
+  it("requires five distinct affordable gifts", () => { expect(() => giftsSchema.parse({ gifts })).not.toThrow(); expect(() => validateGifts(gifts, profile)).not.toThrow(); expect(() => validateGifts([...gifts.slice(0,4), { ...gifts[4], name: gifts[0].name }], profile)).toThrow(); expect(() => validateGifts([...gifts.slice(0,4), { ...gifts[4], estimatedPrice: 2001 }], profile)).toThrow(); });
+  it("rejects invented Santa selections and incomplete alternatives", () => { const verdict = { winnerGiftId: gifts[0].id, reason: "A good fit for this person's interests", suitability: "Matches their gaming hobby", strongestElf: "practical" as const, alternativeReasons: gifts.slice(1).map(g => ({ giftId: g.id, reason: "Less well suited" })), finalMessage: "Ho ho ho, enjoy!" }; expect(() => validateVerdict(verdict, gifts, profile)).not.toThrow(); expect(() => validateVerdict({ ...verdict, winnerGiftId: "invented" }, gifts, profile)).toThrow(); expect(() => validateVerdict({ ...verdict, alternativeReasons: [] }, gifts, profile)).toThrow(); });
+});
